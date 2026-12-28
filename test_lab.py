@@ -52,6 +52,15 @@ class SecurityTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 checks.cluster()
 
+    def test_benchmark_counts_and_incomplete_reports(self):
+        groups = [{"node_type": target, "tests": [{"results": [{"status": state}]}]}
+                  for target, state in [("master", "PASS"), ("node", "FAIL"), ("etcd", "WARN")]]
+        counts = checks.benchmark_counts(json.dumps({"Controls": groups}))
+        self.assertEqual(counts, {"PASS": 1, "FAIL": 1, "WARN": 1})
+        for bad in [groups[:2], [groups[0]] * 3, groups[:2] + [{"node_type": "etcd", "tests": []}]]:
+            with self.assertRaises(RuntimeError):
+                checks.benchmark_counts(json.dumps({"Controls": bad}))
+
     def test_audit_preflight(self):
         patch_text = checks.kind_config()["nodes"][0]["kubeadmConfigPatches"][0]
         self.assertIn("kubeadm.k8s.io/v1beta3", patch_text)

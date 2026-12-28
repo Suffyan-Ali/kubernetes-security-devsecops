@@ -357,19 +357,40 @@ def detect(node, requests):
     report("Falco audit detection", f"{len(alerts)} denied Secret read detected, normal ConfigMap access remained quiet")
 
 
+def benchmark_counts(raw):
+    controls = json.loads(raw)["Controls"]
+    require(len(controls) == 3 and {group["node_type"] for group in controls} == {"master", "node", "etcd"},
+            "incomplete benchmark targets")
+    counts = Counter()
+    for group in controls:
+        statuses = [test["status"] for section in group["tests"] for test in section.get("results") or []]
+        require(statuses and set(statuses) <= {"PASS", "FAIL", "WARN", "INFO"}, "invalid benchmark results")
+        counts.update(statuses)
+    require(counts["PASS"] + counts["FAIL"] > 0, "no evaluated benchmark tests")
+    return counts
+
+
 def benchmark(node):
-    # Only the dedicated kind node is assessed. Keep detailed output local.
-    run("docker", "exec", node, "mkdir", "-p", "/tmp/parcel-bench")
-    run("docker", "cp", str(TOOLS / "bench") + "/.", node + ":/tmp/parcel-bench/")
-    raw = run("docker", "exec", "-w", "/tmp/parcel-bench", node,
-              "./kube-bench", "run", "--config-dir", "./cfg", "--config", "./cfg/config.yaml",
-              "--benchmark", "cis-2.0", "--targets", "master,node,etcd", "--json", "--exit-code", "0",
-              timeout=160).stdout
-    doc = json.loads(raw)
-    controls = doc["Controls"]
-    counts = Counter(test["status"] for group in controls for section in group["tests"]
-                     for test in section.get("results") or [])
-    require(len(controls) >= 3 and counts["PASS"] + counts["FAIL"] > 0, "incomplete benchmark output")
+    # Execute the pinned tool on the disposable node's filesystem, outside the /tmp tmpfs.
+    directory = "/opt/parcel-bench"
+    binary = directory + "/kube-bench"
+    cfg = directory + "/cfg"
+    run("docker", "exec", node, "mkdir", "-p", directory)
+    run("docker", "cp", str(TOOLS / "bench") + "/.", node + ":" + directory + "/")
+    run("docker", "exec", node, "test", "-r", cfg + "/config.yaml")
+    version = run("docker", "exec", node, binary, "version")
+    require(version.stdout.strip() == "0.17.0", "unexpected kube-bench version")
+    print("Running kube-bench 0.17.0 on the disposable node", flush=True)
+    result = run("docker", "exec", node, binary, "run", "--config-dir", cfg,
+                 "--config", cfg + "/config.yaml", "--benchmark", "cis-2.0",
+                 "--targets", "master,node,etcd", "--json", "--exit-code", "0",
+                 timeout=160, check=False)
+    if result.returncode:
+        reason = (result.stderr or result.stdout).strip().splitlines()
+        message = reason[0][:200] if reason and not reason[0].startswith("{") else "no diagnostic"
+        raise RuntimeError(f"kube-bench exited {result.returncode}: {message}")
+    raw = result.stdout
+    counts = benchmark_counts(raw)
     (BUILD / "kube-bench.json").write_text(raw)
     summary = ", ".join(f"{x} {counts[x]}" for x in ("PASS", "FAIL", "WARN", "INFO"))
     print("ASSESSMENT", summary, flush=True)
