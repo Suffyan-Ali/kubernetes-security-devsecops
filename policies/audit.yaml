@@ -1,0 +1,12 @@
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: [RequestReceived, ResponseStarted]
+rules:
+  - level: Metadata
+    users: ["system:serviceaccount:parcel:observer"]
+    namespaces: ["parcel"]
+    verbs: ["get"]
+    resources:
+      - group: ""
+        resources: ["secrets", "configmaps"]
+  - level: None

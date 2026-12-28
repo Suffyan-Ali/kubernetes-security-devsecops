@@ -1,0 +1,10 @@
+- rule: Parcel secret access denied
+  desc: Report rejected Secret reads by the observer identity in the parcel lab
+  source: k8s_audit
+  condition: >
+    ka.stage = ResponseComplete and ka.verb = get and
+    ka.target.resource = secrets and ka.target.namespace = parcel and
+    ka.user.name = "system:serviceaccount:parcel:observer" and ka.response.code = 403
+  output: "Parcel secret read denied (identity=%ka.user.name namespace=%ka.target.namespace code=%ka.response.code audit_id=%ka.auditid)"
+  priority: WARNING
+  tags: [kubernetes, rbac, parcel]

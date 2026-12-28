@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: parcel
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.35
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vault-lab
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.35
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: observer, namespace: parcel}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: parcel-api, namespace: parcel}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: reviewer, namespace: vault-lab}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: rotator, namespace: vault-lab}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: release, namespace: parcel}
+data: {channel: lab}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: read-release, namespace: parcel}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["release"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: observer, namespace: parcel}
+subjects:
+  - {kind: ServiceAccount, name: observer, namespace: parcel}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: read-release}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: parcel-reviewer}
+rules:
+  - apiGroups: ["authentication.k8s.io"]
+    resources: ["tokenreviews"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: parcel-reviewer}
+subjects:
+  - {kind: ServiceAccount, name: reviewer, namespace: vault-lab}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: parcel-reviewer}
