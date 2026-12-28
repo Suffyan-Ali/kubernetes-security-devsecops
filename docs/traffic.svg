@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 766" width="1200" height="766" role="img"><title>Who can reach the Parcel API?</title>
+<rect x="0" y="0" width="1200" height="766" rx="15" fill="#0a1729" stroke="none" stroke-width="1.7"/>
+<text x="42" y="48" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#4de4c3" font-weight="700" text-anchor="start" letter-spacing="2">05  /  KUBERNETES SECURITY</text>
+<text x="1158" y="48" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#b6c8dc" font-weight="700" text-anchor="end" letter-spacing="1">SUFFYAN ALI   /   01</text>
+<text x="40" y="107" font-family="DejaVu Sans, sans-serif" font-size="37" fill="#eff6ff" font-weight="700" text-anchor="start" letter-spacing="0">Who can reach the Parcel API?</text>
+<rect x="40" y="148" width="708" height="423" rx="18" fill="#0e2035" stroke="#32445e" stroke-width="1.7"/>
+<text x="62" y="184" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#4de4c3" font-weight="700" text-anchor="start" letter-spacing="1">PARCEL    /    DEFAULT DENY</text>
+<rect x="778" y="148" width="382" height="423" rx="18" fill="#0e2035" stroke="#32445e" stroke-width="1.7"/>
+<text x="800" y="184" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#86beff" font-weight="700" text-anchor="start" letter-spacing="1">VAULT-LAB    /    TLS</text>
+<rect x="70" y="216" width="248" height="92" rx="15" fill="#132941" stroke="#4de4c3" stroke-width="1.7"/>
+<text x="194.0" y="253" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#4de4c3" font-weight="700" text-anchor="middle" letter-spacing="0">Partner</text>
+<text x="194.0" y="284" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#eff6ff" font-weight="400" text-anchor="middle" letter-spacing="0">access = approved</text>
+<rect x="70" y="399" width="248" height="92" rx="15" fill="#132941" stroke="#ffa59b" stroke-width="1.7"/>
+<text x="194.0" y="436" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#ffa59b" font-weight="700" text-anchor="middle" letter-spacing="0">Visitor</text>
+<text x="194.0" y="467" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#eff6ff" font-weight="400" text-anchor="middle" letter-spacing="0">access = unapproved</text>
+<rect x="474" y="216" width="244" height="92" rx="15" fill="#132941" stroke="#4de4c3" stroke-width="1.7"/>
+<text x="596.0" y="253" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#4de4c3" font-weight="700" text-anchor="middle" letter-spacing="0">Parcel API</text>
+<text x="596.0" y="284" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#eff6ff" font-weight="400" text-anchor="middle" letter-spacing="0">GET /readyz</text>
+<rect x="474" y="399" width="244" height="92" rx="15" fill="#132941" stroke="#86beff" stroke-width="1.7"/>
+<text x="596.0" y="436" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#86beff" font-weight="700" text-anchor="middle" letter-spacing="0">Pod identity</text>
+<text x="596.0" y="467" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#eff6ff" font-weight="400" text-anchor="middle" letter-spacing="0">audience = vault</text>
+<path d="M318 262 L474 262" stroke="#4de4c3" stroke-width="2.8" fill="none"/>
+<path d="M474 262 l-9 -6 v12 Z" fill="#4de4c3"/>
+<text x="396" y="244" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#4de4c3" font-weight="600" text-anchor="middle" letter-spacing="0">TCP 8080</text>
+<path d="M318 445 H397 V307" stroke="#ffa59b" stroke-width="2.8" fill="none" stroke-dasharray="8 6"/>
+<text x="396" y="302" font-family="DejaVu Sans, sans-serif" font-size="35" fill="#ffa59b" font-weight="700" text-anchor="middle" letter-spacing="0">×</text>
+<text x="396" y="472" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#ffa59b" font-weight="600" text-anchor="middle" letter-spacing="0">Blocked</text>
+<path d="M596 399 L596 308" stroke="#86beff" stroke-width="2.8" fill="none"/>
+<path d="M596 308 l-6 9 h12 Z" fill="#86beff"/>
+<text x="650" y="357" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#86beff" font-weight="600" text-anchor="middle" letter-spacing="0">JWT</text>
+<rect x="827" y="216" width="284" height="92" rx="15" fill="#132941" stroke="#86beff" stroke-width="1.7"/>
+<text x="969.0" y="253" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#86beff" font-weight="700" text-anchor="middle" letter-spacing="0">Vault</text>
+<text x="969.0" y="284" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#eff6ff" font-weight="400" text-anchor="middle" letter-spacing="0">Kubernetes auth</text>
+<rect x="827" y="399" width="284" height="92" rx="15" fill="#132941" stroke="#ffd184" stroke-width="1.7"/>
+<text x="969.0" y="436" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#ffd184" font-weight="700" text-anchor="middle" letter-spacing="0">KV v2</text>
+<text x="969.0" y="467" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#eff6ff" font-weight="400" text-anchor="middle" letter-spacing="0">secret/data/parcel</text>
+<path d="M718 262 L827 262" stroke="#86beff" stroke-width="2.8" fill="none"/>
+<path d="M827 262 l-9 -6 v12 Z" fill="#86beff"/>
+<text x="772" y="244" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#86beff" font-weight="600" text-anchor="middle" letter-spacing="0">8200</text>
+<path d="M969 308 L969 399" stroke="#ffd184" stroke-width="2.8" fill="none"/>
+<path d="M969 399 l-6 -9 h12 Z" fill="#ffd184"/>
+<text x="1043" y="358" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#ffd184" font-weight="600" text-anchor="middle" letter-spacing="0">Read</text>
+<text x="70" y="540" font-family="DejaVu Sans, sans-serif" font-size="19" fill="#eff6ff" font-weight="500" text-anchor="start" letter-spacing="0">Only the version number leaves the application.</text>
+<text x="827" y="540" font-family="DejaVu Sans, sans-serif" font-size="19" fill="#eff6ff" font-weight="500" text-anchor="start" letter-spacing="0">In-memory storage</text>
+<rect x="40" y="595" width="1120" height="130" rx="18" fill="#0e2035" stroke="#32445e" stroke-width="1.7"/>
+<text x="62" y="631" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#ffd184" font-weight="700" text-anchor="start" letter-spacing="1">VERIFICATION    /    THE SAME VISITOR POD</text>
+<text x="189" y="689" font-family="DejaVu Sans, sans-serif" font-size="25" fill="#ffa59b" font-weight="700" text-anchor="middle" letter-spacing="0">Timeout</text>
+<text x="600" y="689" font-family="DejaVu Sans, sans-serif" font-size="25" fill="#4de4c3" font-weight="700" text-anchor="middle" letter-spacing="0">Read version</text>
+<text x="1011" y="689" font-family="DejaVu Sans, sans-serif" font-size="25" fill="#ffa59b" font-weight="700" text-anchor="middle" letter-spacing="0">Timeout</text>
+<path d="M290 681 L472 681" stroke="#b6c8dc" stroke-width="2.8" fill="none"/>
+<path d="M472 681 l-9 -6 v12 Z" fill="#b6c8dc"/>
+<path d="M728 681 L910 681" stroke="#b6c8dc" stroke-width="2.8" fill="none"/>
+<path d="M910 681 l-9 -6 v12 Z" fill="#b6c8dc"/>
+<text x="381" y="664" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#b6c8dc" font-weight="600" text-anchor="middle" letter-spacing="0">Approve label</text>
+<text x="819" y="664" font-family="DejaVu Sans, sans-serif" font-size="17" fill="#b6c8dc" font-weight="600" text-anchor="middle" letter-spacing="0">Revoke label</text>
+</svg>
