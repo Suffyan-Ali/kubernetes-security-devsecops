@@ -47,18 +47,15 @@ def run(*args, body=None, check=True, timeout=45):
 
 
 def kind_config():
+    # kind v0.33 selects its kubeadm v1beta3 template for Kubernetes 1.35.
     patch = """kind: ClusterConfiguration
-apiVersion: kubeadm.k8s.io/v1beta4
+apiVersion: kubeadm.k8s.io/v1beta3
 apiServer:
   extraArgs:
-    - name: audit-policy-file
-      value: /etc/parcel/audit.yaml
-    - name: audit-log-path
-      value: /var/log/parcel/audit.log
-    - name: audit-log-maxsize
-      value: "5"
-    - name: audit-log-maxbackup
-      value: "2"
+    audit-policy-file: /etc/parcel/audit.yaml
+    audit-log-path: /var/log/parcel/audit.log
+    audit-log-maxsize: "5"
+    audit-log-maxbackup: "2"
   extraVolumes:
     - name: audit-policy
       hostPath: /etc/parcel/audit.yaml
@@ -202,7 +199,18 @@ def configure(v):
     report("Vault bootstrap", "TLS, KV v2 and scoped roles enabled. Initial root token revoked")
 
 
+def audit_preflight():
+    pod = json.loads(k("-n", "kube-system", "get", "pod",
+                       "kube-apiserver-" + cluster() + "-control-plane", "-o", "json").stdout)
+    flags = set(pod["spec"]["containers"][0]["command"])
+    required = {"--audit-policy-file=/etc/parcel/audit.yaml",
+                "--audit-log-path=/var/log/parcel/audit.log"}
+    require(required <= flags, "audit flags missing from the API server. Check the kind kubeadm template version")
+    report("API server", "audit policy and log path verified on the running control plane")
+
+
 def install(image):
+    audit_preflight()
     for file in ("access.yaml", "admission.yaml", "binding.yaml", "network.yaml"):
         k("apply", "-f", RULES / file)
     k("-n", "vault-lab", "create", "secret", "tls", "vault-tls",

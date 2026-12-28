@@ -52,6 +52,22 @@ class SecurityTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 checks.cluster()
 
+    def test_audit_preflight(self):
+        patch_text = checks.kind_config()["nodes"][0]["kubeadmConfigPatches"][0]
+        self.assertIn("kubeadm.k8s.io/v1beta3", patch_text)
+        self.assertIn("audit-log-path: /var/log/parcel/audit.log", patch_text)
+        flags = ["kube-apiserver", "--audit-policy-file=/etc/parcel/audit.yaml"]
+        with patch.object(checks, "cluster", return_value="parcel-0123456789ab"), \
+                patch.object(checks, "k") as kube, patch.object(checks, "report"):
+            def spec():
+                return json.dumps({"spec": {"containers": [{"command": flags}]}})
+            kube.return_value.stdout = spec()
+            with self.assertRaisesRegex(RuntimeError, "audit flags missing"):
+                checks.audit_preflight()
+            flags.append("--audit-log-path=/var/log/parcel/audit.log")
+            kube.return_value.stdout = spec()
+            checks.audit_preflight()
+
     def test_audit_waits_for_current_requests(self):
         events = [{"auditID": uid, "stage": "ResponseComplete", "level": "Metadata",
                    "responseStatus": {"code": code}, "objectRef": {"resource": kind, "name": name}}
