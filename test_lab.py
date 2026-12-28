@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import checks
 from workload import fixtures, pod, service
@@ -51,6 +51,23 @@ class SecurityTests(unittest.TestCase):
         with patch.object(Path, "read_text", return_value="other-control-plane"):
             with self.assertRaises(RuntimeError):
                 checks.cluster()
+
+    def test_audit_waits_for_current_requests(self):
+        events = [{"auditID": uid, "stage": "ResponseComplete", "level": "Metadata",
+                   "responseStatus": {"code": code}, "objectRef": {"resource": kind, "name": name}}
+                  for uid, code, kind, name in [("old", 403, "secrets", "sentinel"),
+                                                ("allow", 200, "configmaps", "release"),
+                                                ("deny", 403, "secrets", "sentinel")]]
+        reads = [Mock(returncode=1, stderr="No such file or directory"),
+                 Mock(returncode=0, stdout="\n".join(map(json.dumps, events[:2]))),
+                 Mock(returncode=0, stdout="\n".join(map(json.dumps, events)))]
+        alert = {"rule": "Parcel secret access denied", "output_fields": {"ka.auditid": "deny"}}
+        with tempfile.TemporaryDirectory() as d, patch.object(checks, "STATE", Path(d)), \
+                patch.object(checks, "run", side_effect=reads), patch.object(checks.time, "sleep"), \
+                patch.object(checks, "falco", return_value=[alert]), patch.object(checks, "report"):
+            checks.detect("node", {"allow": 200, "deny": 403})
+            recorded = (Path(d) / "events.jsonl").read_text().splitlines()
+            self.assertEqual([json.loads(row) for row in recorded], events[1:])
 
     def test_falco_metadata(self):
         checks.BUILD.mkdir(exist_ok=True)

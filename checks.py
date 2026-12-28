@@ -147,7 +147,12 @@ def request(ctx, base, path, data=None, token="", expected=(200,), vault=True):
         # Never print bodies on failure. Vault errors and responses may contain private data.
         require(res.status in expected, f"{path} returned HTTP {res.status}, expected {expected}")
         content = res.read()
-        return json.loads(content) if content else {}
+        payload = json.loads(content) if content else {}
+        if vault:
+            return payload
+        audit_id = res.headers.get("Audit-ID")
+        require(audit_id, "Kubernetes response is missing the Audit-ID header")
+        return payload, audit_id
 
 
 @contextmanager
@@ -233,17 +238,19 @@ def access(endpoint):
     ctx = ssl.create_default_context(cadata=b64decode(ca).decode())
     token = jwt("parcel", "observer")
     base = endpoint + "/api/v1/namespaces/parcel/"
-    info = request(ctx, base, "configmaps/release", token=token, vault=False)
+    info, allowed_id = request(ctx, base, "configmaps/release", token=token, vault=False)
     require(info["data"]["channel"] == "lab", "observer could not read the release")
     # The sentinel Secret deliberately does not exist. The API must reject before lookup.
-    denied = request(ctx, base, "secrets/sentinel", token=token, vault=False, expected=(403,))
+    denied, denied_id = request(ctx, base, "secrets/sentinel", token=token, vault=False, expected=(403,))
     require(denied["reason"] == "Forbidden", "expected a genuine RBAC denial")
     for verb, resource, sa in [("list", "configmaps", "observer"), ("patch", "pods", "observer"),
                                ("get", "secrets", "parcel-api"), ("list", "pods", "parcel-api")]:
         p = k("-n", "parcel", "auth", "can-i", verb, resource,
               "--as=system:serviceaccount:parcel:" + sa, check=False)
         require(p.returncode == 1 and p.stdout.strip() == "no", "unexpected RBAC grant or evaluation error")
+    require(allowed_id != denied_id, "duplicate API audit IDs")
     report("Least privilege", "named ConfigMap read succeeded, sentinel read returned 403, four excess permissions denied")
+    return {allowed_id: 200, denied_id: 403}
 
 
 def probe(name):
@@ -313,14 +320,21 @@ def falco(path):
     return [json.loads(line) for line in output.splitlines() if line.lstrip().startswith("{")]
 
 
-def detect(node, old_ids):
-    def fresh():
-        raw = run("docker", "exec", node, "cat", "/var/log/parcel/audit.log").stdout
-        return [json.loads(s) for s in raw.splitlines() if s.strip() and json.loads(s)["auditID"] not in old_ids]
-
+def detect(node, requests):
     def completed():
-        events = fresh()
-        return events if {200, 403} <= {e["responseStatus"]["code"] for e in events} else None
+        # The rotating log may not exist until the first selected request completes.
+        result = run("docker", "exec", node, "cat", "/var/log/parcel/audit.log", check=False)
+        if result.returncode and "No such file or directory" in result.stderr:
+            return None
+        require(result.returncode == 0, "cannot read the kind API audit log")
+        rows = (json.loads(line) for line in result.stdout.splitlines() if line.strip())
+        events = [e for e in rows if e["auditID"] in requests and e["stage"] == "ResponseComplete"]
+        if len(events) < len(requests):
+            return None
+        require(len(events) == len(requests) and
+                {e["auditID"]: e["responseStatus"]["code"] for e in events} == requests,
+                "audit response IDs or codes differ from live API requests")
+        return events
 
     events = wait("audit records", completed, 30)
     require(all(e["level"] == "Metadata" and "requestObject" not in e and "responseObject" not in e
@@ -357,10 +371,8 @@ def benchmark(node):
 def verify(endpoint, image):
     node = cluster() + "-control-plane"
     admission(image)
-    raw = run("docker", "exec", node, "cat", "/var/log/parcel/audit.log").stdout
-    ids = {json.loads(s)["auditID"] for s in raw.splitlines() if s.strip()}
-    access(endpoint)
-    detect(node, ids)
+    requests = access(endpoint)
+    detect(node, requests)
     network()
     rotate()
     benchmark(node)
