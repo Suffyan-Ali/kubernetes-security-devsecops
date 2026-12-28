@@ -1,0 +1,48 @@
+name: Security verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Install checksum-pinned security tools
+        run: bash tools.sh
+      - name: Test the service, Kyverno policy and Falco rule
+        run: |
+          bash -n lab.sh
+          test -z "$(gofmt -l *.go)"
+          bash lab.sh check
+      - name: Scan image, generate SBOM and start isolated cluster with Vault
+        run: bash lab.sh up
+      - name: Verify admission, RBAC, Falco, NetworkPolicy, rotation and CIS assessment
+        run: |
+          bash lab.sh verify
+          cat build/evidence.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Print bounded diagnostics without secrets
+        if: failure()
+        run: |
+          if test -f .state/config; then
+            bash lab.sh k get pods -A -o wide || true
+            bash lab.sh k get events -A --sort-by=.metadata.creationTimestamp | tail -35 || true
+            bash lab.sh k -n vault-lab logs vault --tail=12 || true
+            bash lab.sh k -n parcel logs parcel-api --tail=8 || true
+          fi
+      - name: Remove the disposable cluster and local identity files
+        if: always()
+        run: bash lab.sh down
